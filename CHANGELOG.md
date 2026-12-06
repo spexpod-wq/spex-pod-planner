@@ -13,11 +13,13 @@ All notable changes to this project are documented here. The format follows
   Groups larger than the biggest pod are split; if a room is too small, call pods are reduced and the result says so.
 - Export a layout as **SVG** (top-down floor plan with door-clearance band), **CSV** or dict:
   `layout_to_svg`, `layout_to_csv`, `layout_to_dict`; `layout --svg/--csv` on the CLI.
-- Interactive Gradio demo (`app.py`, `pip install -e ".[demo]"`), also hosted as a Hugging Face Space.
+- Interactive web demo: a static HTML/JS page (`web/`, `scripts/build_static_demo.py`) that ports the Python planner
+  and is hosted as a Hugging Face Space (no server-side compute). Optional Gradio UI (`app.py`, `pip install -e ".[demo]"`).
 - `python -m spex_pod_planner` entry point.
 - CI definitions running the tests on Python 3.10, 3.12 and 3.13: `.gitlab-ci.yml` (GitLab) and
   `.github/workflows/tests.yml` (GitHub Actions, for the GitHub mirror).
-- 19 new tests, including a randomized no-overlap / stays-inside-room property check (7 -> 26 total).
+- Extra tests, including a randomized no-overlap / stays-inside-room property check and a Node comparison
+  of the JavaScript demo against the Python planner (7 -> 29 total).
 - README screenshots, `CONTRIBUTING.md`, this changelog.
 
 ### Changed

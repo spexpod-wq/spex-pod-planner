@@ -35,11 +35,16 @@ spex-pod-planner plan --people 4 --call-pods 2 --room-w 8000 --room-d 6000 \
 
 (Screenshot is the real output of the command above, rendered to an image with `scripts/render_cli_screenshot.py`.)
 
-Run the web demo locally:
+Run the web demo locally (two options):
 
 ```bash
+# Static in-browser demo (same page as the Hugging Face Space; no Gradio):
+python scripts/build_static_demo.py site_out/
+python -m http.server -d site_out 8000    # http://127.0.0.1:8000
+
+# Optional Gradio UI around the same Python API:
 python -m pip install -e ".[demo]"
-python app.py                         # http://127.0.0.1:7860
+python app.py                             # http://127.0.0.1:7860
 ```
 
 ## What it does
@@ -113,13 +118,13 @@ STC rating stated on each page):
 
 ## Built with Grok
 
-This project was written with Grok. Concretely: Grok Bot (an AI agent that works for Aaron Cai at SpeX) wrote the code for
-the catalog loader, privacy heuristic, layout packer, CLI, SVG/CSV export, Gradio demo, tests, CI config and docs
-(v0.1.0 and v0.2.0), ran the test suite and the demo, and captured the screenshots in `docs/`. Aaron set the scope,
-owns the product data and the acoustic caveats, and is the maintainer.
+This project was built by Aaron Cai with Grok Bot (xAI's agent). Grok Bot wrote the catalog loader, privacy heuristic,
+layout packer, CLI, SVG/CSV export, web demo, tests, CI config and docs (v0.1.0 and v0.2.0), ran the test suite and the
+demo, and captured the screenshots in `docs/`. Aaron set the scope, owns the product data and the acoustic caveats, and
+is the maintainer.
 
-The planner itself is deterministic Python; it makes **no** LLM or Grok API calls. Human review is still required for any
-customer-facing quotation.
+The planner itself is deterministic (Python package, plus a JavaScript port for the static web demo). It makes **no**
+LLM or Grok API calls. Human review is still required for any customer-facing quotation.
 
 ## Roadmap
 

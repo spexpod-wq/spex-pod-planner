@@ -13,8 +13,11 @@ python -m pip install -e ".[dev]"
 python -m pytest
 ```
 
-Python 3.10+ is supported. The core package has **no runtime dependencies**; keep it that way. The web demo
-(`app.py`) is the only place that needs `gradio` (`pip install -e ".[demo]"`).
+Python 3.10+ is supported. The core package has **no runtime dependencies**; keep it that way. The hosted demo is a
+static page (`web/planner.js` plus `web/spex_catalog.json`); keep the JavaScript port in sync with the Python
+package (`tests/test_web_planner.py`, needs `node`). Optional Gradio UI: `pip install -e ".[demo]"` and `python app.py`.
+If you change the catalog, update both `src/spex_pod_planner/data/spex_catalog.json` and `web/spex_catalog.json`
+(and the copy under `data/`).
 
 ## Guidelines
 
