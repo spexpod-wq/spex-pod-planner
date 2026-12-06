@@ -1,26 +1,17 @@
-"""Quickstart: recommend a pod, screen privacy, and draft a layout."""
+"""Minimal API tour: python examples/quickstart.py"""
 
-from spex_pod_planner import load_catalog, plan_layout, screen_privacy
+from pathlib import Path
 
+from spex_pod_planner import layout_to_svg, load_catalog, plan_room
 
-def main() -> None:
-    catalog = load_catalog()
-    picks = catalog.recommend(4)
-    print("Best footprint for 4 people:", picks[0].name, picks[0].footprint_m2, "m²")
+catalog = load_catalog()
+result = plan_room(catalog, room_w_mm=8000, room_d_mm=6000, team_size=4, call_pods=2)
 
-    privacy = screen_privacy(picks[0], ambient_db=48, inside_speech_db=62)
-    print("Privacy band:", privacy.band, "outside≈", privacy.estimated_outside_speech_db, "dB")
+print("fits:", result.fits)
+for p in result.layout.placements:
+    print(f"{p.model_name:<14} x={p.x_mm:>5} y={p.y_mm:>5}  {p.body_width_mm}x{p.body_depth_mm} mm")
+for s in result.privacy:
+    print(f"{s.model_name}: ~{s.estimated_outside_speech_db} dB outside -> {s.band}")
 
-    plan = plan_layout(
-        catalog,
-        room_w_mm=8000,
-        room_d_mm=6000,
-        model_ids=["spex-one-max", "spex-one-plus", "spex-four-max"],
-    )
-    print("Placed", len(plan.placements), "pods; utilization", round(plan.utilization, 2))
-    for note in plan.notes:
-        print("-", note)
-
-
-if __name__ == "__main__":
-    main()
+Path("floorplan.svg").write_text(layout_to_svg(result.layout), encoding="utf-8")
+print("wrote floorplan.svg")

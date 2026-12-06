@@ -1,0 +1,4 @@
+index,model_id,model_name,x_mm,y_mm,body_width_mm,body_depth_mm,cell_width_mm,cell_depth_mm,rotated
+1,spex-four-max,SpeX Four Max,0,0,2360,1310,2360,1910,false
+2,spex-one-max,SpeX One Max,3260,0,1000,1000,1000,1600,false
+3,spex-one-max,SpeX One Max,5160,0,1000,1000,1000,1600,false

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 948 753" width="948" height="753" font-family="ui-sans-serif, system-ui, sans-serif">
+<defs>
+<pattern id="clr" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#b8b8b8" stroke-width="2"/></pattern>
+</defs>
+<rect width="948" height="753" fill="#ffffff"/>
+<text x="24" y="20" font-size="14" fill="#222">Room 8.00 x 6.00 m - 3/3 pods placed - 16% of floor reserved</text>
+<g transform="translate(24,54)">
+<rect x="0" y="0" width="900" height="675" fill="#fafafa" stroke="#333" stroke-width="2"/>
+<rect x="0.0" y="147.4" width="265.5" height="67.5" fill="url(#clr)" stroke="#b8b8b8" stroke-dasharray="4 3"/>
+<rect x="0.0" y="0.0" width="265.5" height="147.4" fill="#ffe6bd" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="132.8" y="69.2" text-anchor="middle" font-size="12" fill="#111">SpeX Four Max</text>
+<text x="132.8" y="84.2" text-anchor="middle" font-size="12" fill="#111">2360x1310 mm</text>
+<rect x="366.8" y="112.5" width="112.5" height="67.5" fill="url(#clr)" stroke="#b8b8b8" stroke-dasharray="4 3"/>
+<rect x="366.8" y="0.0" width="112.5" height="112.5" fill="#cfe3ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="423.0" y="51.7" text-anchor="middle" font-size="12" fill="#111">SpeX One Max</text>
+<text x="423.0" y="66.7" text-anchor="middle" font-size="12" fill="#111">1000x1000 mm</text>
+<rect x="580.5" y="112.5" width="112.5" height="67.5" fill="url(#clr)" stroke="#b8b8b8" stroke-dasharray="4 3"/>
+<rect x="580.5" y="0.0" width="112.5" height="112.5" fill="#cfe3ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="636.8" y="51.7" text-anchor="middle" font-size="12" fill="#111">SpeX One Max</text>
+<text x="636.8" y="66.7" text-anchor="middle" font-size="12" fill="#111">1000x1000 mm</text>
+</g>
+<text x="24" y="747" font-size="10" fill="#666">Solid = pod body, hatched = door clearance. Planning aid only - verify on site drawings.</text>
+</svg>
