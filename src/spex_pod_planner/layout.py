@@ -7,6 +7,14 @@ from .catalog import Catalog, PodModel
 
 @dataclass(frozen=True)
 class Placement:
+    """One pod placed in the room.
+
+    ``width_mm`` / ``depth_mm`` describe the reserved *cell* (pod body plus the
+    door-clearance band on the depth axis). ``body_width_mm`` / ``body_depth_mm``
+    are the pod's external footprint in the placed orientation. The clearance
+    band is drawn on the +y side of the body.
+    """
+
     model_id: str
     model_name: str
     x_mm: int
@@ -14,6 +22,8 @@ class Placement:
     width_mm: int
     depth_mm: int
     rotated: bool
+    body_width_mm: int = 0
+    body_depth_mm: int = 0
 
 
 @dataclass(frozen=True)
@@ -26,12 +36,17 @@ class LayoutPlan:
     used_floor_m2: float
     room_floor_m2: float
     notes: tuple[str, ...]
+    requested: int = 0
 
     @property
     def utilization(self) -> float:
         if self.room_floor_m2 <= 0:
             return 0.0
         return self.used_floor_m2 / self.room_floor_m2
+
+    @property
+    def all_placed(self) -> bool:
+        return len(self.placements) == self.requested
 
 
 def plan_layout(
@@ -43,10 +58,12 @@ def plan_layout(
     aisle_mm: int = 900,
     door_clearance_mm: int = 600,
 ) -> LayoutPlan:
-    """Pack pods left-to-right, top-to-bottom with aisle and door clearance.
+    """Shelf-pack pods left-to-right, top-to-bottom with aisle and door clearance.
 
-    Algorithm is deterministic and intentionally simple so facility teams can
-    audit the result. It does not optimize globally.
+    The algorithm is deterministic and intentionally simple so facility teams
+    can audit the result. Pods are placed in the order given; each pod tries
+    both orientations on the current row first, then opens a new row (separated
+    by ``aisle_mm``). It does not optimise globally.
     """
     if room_w_mm <= 0 or room_d_mm <= 0:
         raise ValueError("Room dimensions must be positive.")
@@ -54,57 +71,60 @@ def plan_layout(
         raise ValueError("Clearances cannot be negative.")
 
     placements: list[Placement] = []
-    cursor_x = 0
-    cursor_y = 0
-    row_height = 0
     notes: list[str] = []
+    cursor_x = 0
+    row_y = 0
+    row_h = 0  # tallest cell on the current row
 
     for model_id in model_ids:
         model: PodModel = catalog.get(model_id)
         w, d, _ = model.external_mm
-        candidates = [
-            (w, d + door_clearance_mm, False),
-            (d, w + door_clearance_mm, True),
+        # (body_w, body_d, cell_w, cell_d, rotated)
+        orientations = [
+            (w, d, w, d + door_clearance_mm, False),
+            (d, w, d, w + door_clearance_mm, True),
         ]
 
-        placed = False
-        for width, depth, rotated in candidates:
-            # New row if needed.
-            x, y = cursor_x, cursor_y
-            if x > 0 and x + width > room_w_mm:
-                x = 0
-                y = cursor_y + row_height + aisle_mm
-                next_row_height = depth
-            else:
-                next_row_height = max(row_height, depth) if x > 0 or y == cursor_y else depth
-
-            if x + width <= room_w_mm and y + depth <= room_d_mm:
-                placements.append(
-                    Placement(
-                        model_id=model.id,
-                        model_name=model.name,
-                        x_mm=x,
-                        y_mm=y,
-                        width_mm=width,
-                        depth_mm=depth,
-                        rotated=rotated,
-                    )
-                )
-                if x == 0 and y != cursor_y:
-                    cursor_y = y
-                    row_height = depth
-                else:
-                    row_height = next_row_height if x == 0 else max(row_height, depth)
-                cursor_x = x + width + aisle_mm
-                cursor_y = y
-                placed = True
+        spot = None
+        # 1) current row, 2) a new row below it.
+        row_is_empty = not placements or cursor_x == 0
+        attempts = [(cursor_x, row_y)]
+        if not row_is_empty:
+            attempts.append((0, row_y + row_h + aisle_mm))
+        for x, y in attempts:
+            for bw, bd, cw, cd, rotated in orientations:
+                if x + cw <= room_w_mm and y + cd <= room_d_mm:
+                    spot = (x, y, bw, bd, cw, cd, rotated)
+                    break
+            if spot:
                 break
 
-        if not placed:
+        if spot is None:
             notes.append(
                 f"Could not place {model.name} ({model.id}) in {room_w_mm}x{room_d_mm} mm "
                 f"with aisle={aisle_mm} mm and door_clearance={door_clearance_mm} mm."
             )
+            continue
+
+        x, y, bw, bd, cw, cd, rotated = spot
+        if y != row_y:  # opened a new row
+            row_y = y
+            row_h = 0
+        row_h = max(row_h, cd)
+        placements.append(
+            Placement(
+                model_id=model.id,
+                model_name=model.name,
+                x_mm=x,
+                y_mm=y,
+                width_mm=cw,
+                depth_mm=cd,
+                rotated=rotated,
+                body_width_mm=bw,
+                body_depth_mm=bd,
+            )
+        )
+        cursor_x = x + cw + aisle_mm
 
     used = sum((p.width_mm / 1000.0) * (p.depth_mm / 1000.0) for p in placements)
     room = (room_w_mm / 1000.0) * (room_d_mm / 1000.0)
@@ -123,4 +143,5 @@ def plan_layout(
         used_floor_m2=round(used, 3),
         room_floor_m2=round(room, 3),
         notes=tuple(notes),
+        requested=len(model_ids),
     )
