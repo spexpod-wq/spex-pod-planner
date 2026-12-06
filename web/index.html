@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpeX Pod Planner</title>
+<style>
+  :root { --accent:#1d4ed8; --muted:#5b6472; --line:#e3e6ec; }
+  * { box-sizing: border-box; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; margin:0; color:#15181e; background:#f6f7f9; line-height:1.45; }
+  header, main, footer { max-width: 1100px; margin: 0 auto; padding: 0 1rem; }
+  header { padding-top: 1.5rem; }
+  h1 { margin:0 0 .25rem; font-size:1.6rem; }
+  header p { margin:.2rem 0; color:var(--muted); }
+  a { color: var(--accent); }
+  main { display:grid; grid-template-columns: 300px 1fr; gap:1.25rem; margin-top:1.25rem; align-items:start; }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:1rem; }
+  label { display:block; font-size:.85rem; color:var(--muted); margin-top:.8rem; }
+  label b { color:#15181e; float:right; }
+  input[type=range] { width:100%; }
+  details { margin-top:1rem; } summary { cursor:pointer; color:var(--muted); font-size:.9rem; }
+  #status { font-size:1.1rem; font-weight:600; margin:0 0 .25rem; }
+  #status.ok { color:#15803d; } #status.warn { color:#b45309; }
+  #loading { color:var(--muted); }
+  table { border-collapse:collapse; width:100%; font-size:.9rem; margin:.5rem 0; }
+  th, td { text-align:left; padding:.35rem .5rem; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; }
+  ul { margin:.4rem 0 .4rem 1.1rem; padding:0; }
+  .svgwrap { background:#fff; border:1px solid var(--line); border-radius:8px; margin:.75rem 0; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:.45rem .8rem; cursor:pointer; margin-right:.4rem; }
+  button.secondary { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+  .disclaimer { font-size:.85rem; color:var(--muted); margin:1.25rem 0 2rem; }
+  h3 { margin:1rem 0 .2rem; font-size:1rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SpeX Pod Planner</h1>
+  <p>Pick a team size and a room: get recommended office acoustic pods, a floor-plan layout and a speech-privacy screen.</p>
+  <p>Open source (MIT):
+    <a href="https://gitlab.com/spexpod/spex-pod-planner">GitLab</a> ·
+    <a href="https://github.com/spexpod-wq/spex-pod-planner">GitHub</a> ·
+    pod data from <a href="https://www.spexpod.com">spexpod.com</a> ·
+    built by Aaron Cai with Grok Bot (xAI).
+    This page runs the same planning logic in your browser (a JavaScript port of the Python package); nothing is sent to a server.</p>
+</header>
+<main>
+  <section class="card" id="controls">
+    <label>People who meet together <b id="v_team">4</b></label>
+    <input type="range" id="team" min="1" max="12" step="1" value="4">
+    <label>Extra single-person call pods <b id="v_calls">2</b></label>
+    <input type="range" id="calls" min="0" max="10" step="1" value="2">
+    <label>Room width (m) <b id="v_w">8</b></label>
+    <input type="range" id="w" min="2" max="20" step="0.5" value="8">
+    <label>Room depth (m) <b id="v_d">6</b></label>
+    <input type="range" id="d" min="2" max="20" step="0.5" value="6">
+    <details>
+      <summary>Clearances and acoustics</summary>
+      <label>Aisle between pods (mm) <b id="v_aisle">900</b></label>
+      <input type="range" id="aisle" min="0" max="2000" step="50" value="900">
+      <label>Door clearance (mm) <b id="v_door">600</b></label>
+      <input type="range" id="door" min="0" max="1500" step="50" value="600">
+      <label>Ambient noise (dB) <b id="v_amb">45</b></label>
+      <input type="range" id="amb" min="25" max="70" step="1" value="45">
+      <label>Speech level inside pod (dB) <b id="v_sp">60</b></label>
+      <input type="range" id="sp" min="45" max="80" step="1" value="60">
+    </details>
+  </section>
+  <section class="card" id="result">
+    <p id="loading">Loading the planner…</p>
+    <div id="out" hidden>
+      <p id="status"></p>
+      <p id="summary"></p>
+      <ul id="notes"></ul>
+      <div class="svgwrap" id="svg"></div>
+      <button type="button" id="dl_svg">Download SVG</button>
+      <button type="button" id="dl_csv" class="secondary">Download CSV</button>
+      <h3>Placements</h3>
+      <table id="rows"><thead><tr><th>#</th><th>Model</th><th>x (mm)</th><th>y (mm)</th><th>Width (mm)</th><th>Depth (mm)</th><th>Rotated</th></tr></thead><tbody></tbody></table>
+      <h3>Speech-privacy screen</h3>
+      <table id="priv"><thead><tr><th>Model</th><th>Outside speech (est.)</th><th>Ambient</th><th>Band</th></tr></thead><tbody></tbody></table>
+      <ul id="guidance"></ul>
+    </div>
+  </section>
+</main>
+<footer>
+  <p class="disclaimer"><b>Planning aid only.</b> Pod sizes and the sound-reduction figure come from the public product pages at
+  <a href="https://www.spexpod.com">spexpod.com</a>. The privacy screen is a transparent heuristic (speech level inside − published
+  reduction), not an ISO 23351-1 test report. Confirm model, configuration and site conditions before procurement.</p>
+</footer>
+<script src="planner.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const ids = {team:"v_team", calls:"v_calls", w:"v_w", d:"v_d", aisle:"v_aisle", door:"v_door", amb:"v_amb", sp:"v_sp"};
+let catalog = null, last = null, timer = null;
+
+function fill(tbody, rows) {
+  tbody.replaceChildren(...rows.map((r) => {
+    const tr = document.createElement("tr");
+    r.forEach((c) => { const td = document.createElement("td"); td.textContent = c; tr.appendChild(td); });
+    return tr;
+  }));
+}
+
+function render(d) {
+  last = d;
+  const status = $("status");
+  if (d.error) {
+    status.textContent = "Input problem: " + d.error; status.className = "warn";
+    $("summary").textContent = ""; $("notes").replaceChildren(); $("svg").replaceChildren();
+    fill($("rows").tBodies[0], []); fill($("priv").tBodies[0], []); $("guidance").replaceChildren();
+    return;
+  }
+  status.textContent = d.fits ? "✅ Everything fits" : "⚠️ Not everything fits";
+  status.className = d.fits ? "ok" : "warn";
+  let s = `Placed ${d.placed} of ${d.requested} requested pods in a ${d.room_w_m} × ${d.room_d_m} m room — ` +
+          `${d.used_m2.toFixed(1)} of ${d.room_m2.toFixed(1)} m² reserved (${Math.round(d.utilization * 100)}%), including door clearance.`;
+  if (d.meeting_pods.length) s += ` Recommended for a team of ${d.team_size}: ${d.meeting_pods.join(", ")}.`;
+  $("summary").textContent = s;
+  $("notes").replaceChildren(...d.notes.map((n) => { const li = document.createElement("li"); li.textContent = n; return li; }));
+  $("svg").innerHTML = d.svg;
+  fill($("rows").tBodies[0], d.rows);
+  fill($("priv").tBodies[0], d.privacy.map((p) => [p.model, "~" + p.outside_db + " dB", Math.round(p.ambient_db) + " dB", p.band]));
+  $("guidance").replaceChildren(...d.privacy.map((p) => { const li = document.createElement("li"); li.textContent = p.model + ": " + p.guidance; return li; }));
+}
+
+function update() {
+  for (const [k, v] of Object.entries(ids)) $(v).textContent = $(k).value;
+  if (!catalog) return;
+  const args = ["team", "calls", "w", "d", "aisle", "door", "amb", "sp"].map((k) => Number($(k).value));
+  render(SpexPodPlanner.compute(catalog, ...args));
+}
+
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+$("dl_svg").onclick = () => last && !last.error && download("spex-pod-layout.svg", last.svg.replace("<svg ", '<svg width="900" '), "image/svg+xml");
+$("dl_csv").onclick = () => last && !last.error && download("spex-pod-layout.csv", last.csv, "text/csv");
+document.querySelectorAll("input[type=range]").forEach((el) => el.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 30); }));
+
+(async () => {
+  try {
+    const payload = await (await fetch("spex_catalog.json")).json();
+    catalog = SpexPodPlanner.loadCatalog(payload);
+    $("loading").hidden = true; $("out").hidden = false;
+    update();
+  } catch (e) {
+    $("loading").textContent = "Could not start the planner: " + e;
+  }
+})();
+</script>
+</body>
+</html>
