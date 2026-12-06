@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spex-pod-planner"
-version = "0.1.0"
+version = "0.2.0"
 description = "Workplace planning helper for office acoustic pods: footprint, clearance, capacity, and speech-privacy screening."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -32,13 +32,16 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=7.4"]
+demo = ["gradio>=5"]
 
 [project.scripts]
 spex-pod-planner = "spex_pod_planner.cli:main"
 
 [project.urls]
 Homepage = "https://www.spexpod.com"
-Documentation = "https://gitlab.com/spexpod/spex-pod-planner"
+Documentation = "https://gitlab.com/spexpod/spex-pod-planner#readme"
+Demo = "https://huggingface.co/spaces/AaronCai-Spex/spex-pod-planner"
+Changelog = "https://gitlab.com/spexpod/spex-pod-planner/-/blob/main/CHANGELOG.md"
 Repository = "https://gitlab.com/spexpod/spex-pod-planner"
 
 [tool.setuptools.packages.find]

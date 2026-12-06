@@ -31,7 +31,7 @@ class PodModel:
     internal_mm: tuple[int, int, int]
     net_weight_kg: float
     airflow_m3_per_min: float
-    published_sound_reduction_db: float
+    published_sound_reduction_db: float  # STC figure stated on the public product page
     url: str
 
     @property

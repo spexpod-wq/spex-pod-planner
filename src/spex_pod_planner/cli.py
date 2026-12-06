@@ -4,9 +4,13 @@ import argparse
 import json
 import sys
 
+from pathlib import Path
+
 from . import __version__
+from .advisor import plan_room
 from .catalog import load_catalog
-from .layout import plan_layout
+from .export import layout_to_csv, layout_to_dict, layout_to_svg
+from .layout import LayoutPlan, plan_layout
 from .privacy import screen_privacy
 
 
@@ -70,29 +74,69 @@ def _cmd_layout(args: argparse.Namespace) -> int:
         aisle_mm=args.aisle,
         door_clearance_mm=args.door_clearance,
     )
-    payload = {
-        "room_mm": [plan.room_w_mm, plan.room_d_mm],
-        "aisle_mm": plan.aisle_mm,
-        "door_clearance_mm": plan.door_clearance_mm,
-        "used_floor_m2": plan.used_floor_m2,
-        "room_floor_m2": plan.room_floor_m2,
-        "utilization": round(plan.utilization, 3),
-        "placements": [
-            {
-                "model_id": p.model_id,
-                "model_name": p.model_name,
-                "x_mm": p.x_mm,
-                "y_mm": p.y_mm,
-                "width_mm": p.width_mm,
-                "depth_mm": p.depth_mm,
-                "rotated": p.rotated,
-            }
-            for p in plan.placements
-        ],
-        "notes": list(plan.notes),
-    }
-    print(json.dumps(payload, indent=2))
-    return 0 if len(plan.placements) == len(args.models) else 2
+    _write_exports(plan, args)
+    print(json.dumps(layout_to_dict(plan), indent=2))
+    return 0 if plan.all_placed else 2
+
+
+def _write_exports(plan: LayoutPlan, args: argparse.Namespace) -> None:
+    if getattr(args, "svg", None):
+        Path(args.svg).write_text(layout_to_svg(plan), encoding="utf-8")
+        print(f"wrote {args.svg}", file=sys.stderr)
+    if getattr(args, "csv", None):
+        Path(args.csv).write_text(layout_to_csv(plan), encoding="utf-8")
+        print(f"wrote {args.csv}", file=sys.stderr)
+
+
+def _cmd_plan(args: argparse.Namespace) -> int:
+    catalog = load_catalog()
+    try:
+        result = plan_room(
+            catalog,
+            room_w_mm=args.room_w,
+            room_d_mm=args.room_d,
+            team_size=args.people,
+            call_pods=args.call_pods,
+            aisle_mm=args.aisle,
+            door_clearance_mm=args.door_clearance,
+            ambient_db=args.ambient,
+            inside_speech_db=args.speech,
+        )
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    _write_exports(result.layout, args)
+    if args.json:
+        payload = layout_to_dict(result.layout)
+        payload["team_size"] = result.team_size
+        payload["privacy"] = [
+            {"model_id": s.model_id, "estimated_outside_speech_db": s.estimated_outside_speech_db,
+             "band": s.band, "guidance": s.guidance}
+            for s in result.privacy
+        ]
+        payload["plan_notes"] = list(result.notes)
+        payload["total_requested"] = result.total_requested
+        print(json.dumps(payload, indent=2))
+        return 0 if result.fits else 2
+
+    lay = result.layout
+    print(f"Team of {args.people} + {args.call_pods} call pod(s) in a "
+          f"{lay.room_w_mm / 1000:.1f} x {lay.room_d_mm / 1000:.1f} m room")
+    print(f"Placed {len(lay.placements)} of {result.total_requested} requested pods, "
+          f"{lay.used_floor_m2:.1f} of {lay.room_floor_m2:.1f} m2 reserved ({lay.utilization:.0%})\n")
+    for p in lay.placements:
+        print(f"  {p.model_name:<14} at x={p.x_mm:>5} y={p.y_mm:>5} mm   "
+              f"{p.body_width_mm}x{p.body_depth_mm} mm{'  (rotated)' if p.rotated else ''}")
+    print()
+    for s in result.privacy:
+        print(f"Privacy ({s.model_name}): ~{s.estimated_outside_speech_db} dB speech outside "
+              f"vs {s.ambient_db:.0f} dB ambient -> {s.band}")
+        print(f"  {s.guidance}")
+    layout_notes = lay.notes if result.fits or not lay.all_placed else lay.notes[1:]
+    for note in (*result.notes, *layout_notes):
+        print(f"* {note}")
+    print("\nPlanning aid only - not an ISO 23351-1 test report.")
+    return 0 if result.fits else 2
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -127,7 +171,25 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_lay.add_argument("--aisle", type=int, default=900)
     p_lay.add_argument("--door-clearance", type=int, default=600)
+    p_lay.add_argument("--svg", metavar="FILE", help="Also write a top-down floor plan as SVG")
+    p_lay.add_argument("--csv", metavar="FILE", help="Also write placements as CSV")
     p_lay.set_defaults(func=_cmd_layout)
+
+    p_plan = sub.add_parser(
+        "plan", help="Team size + room -> recommended pods, layout and privacy screen"
+    )
+    p_plan.add_argument("--people", type=int, required=True, help="People who meet together")
+    p_plan.add_argument("--call-pods", type=int, default=0, help="Extra single-person call pods")
+    p_plan.add_argument("--room-w", type=int, required=True, help="Room width in mm")
+    p_plan.add_argument("--room-d", type=int, required=True, help="Room depth in mm")
+    p_plan.add_argument("--aisle", type=int, default=900)
+    p_plan.add_argument("--door-clearance", type=int, default=600)
+    p_plan.add_argument("--ambient", type=float, default=45.0, help="Ambient level in dB")
+    p_plan.add_argument("--speech", type=float, default=60.0, help="Inside speech level in dB")
+    p_plan.add_argument("--json", action="store_true", help="Machine-readable output")
+    p_plan.add_argument("--svg", metavar="FILE", help="Write a top-down floor plan as SVG")
+    p_plan.add_argument("--csv", metavar="FILE", help="Write placements as CSV")
+    p_plan.set_defaults(func=_cmd_plan)
 
     return parser
 
