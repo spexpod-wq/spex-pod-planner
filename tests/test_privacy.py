@@ -14,3 +14,13 @@ def test_screen_privacy_json_shape():
     assert result.estimated_outside_speech_db == 29.4
     assert result.band == "high"
     assert "ISO 23351-1" in result.caveats[1]
+
+
+def test_privacy_rejects_unrealistic_levels():
+    import pytest
+
+    model = load_catalog().get("spex-one-max")
+    with pytest.raises(ValueError):
+        screen_privacy(model, ambient_db=5)
+    with pytest.raises(ValueError):
+        screen_privacy(model, inside_speech_db=120)
