@@ -4,7 +4,8 @@ Run locally:   pip install -e ".[demo]" && python app.py
 Hosted demo:   https://huggingface.co/spaces/AaronCai-Spex/spex-pod-planner
 
 The planning logic lives in the ``spex_pod_planner`` package; this file is only a UI.
-``gradio`` is imported lazily so the module can be imported (and tested) without it.
+``gradio`` is imported lazily so the module can be imported (and tested) without it. ``compute()`` is also what the
+static in-browser demo (``web/index.html`` + Pyodide) calls.
 """
 
 from __future__ import annotations
@@ -19,8 +20,8 @@ DISCLAIMER = (
 )
 
 
-def run(team_size, call_pods, room_w_m, room_d_m, aisle_mm, door_mm, ambient_db, speech_db):
-    """Return (summary_md, svg_html, table_rows, privacy_md, csv_text) for the UI."""
+def compute(team_size, call_pods, room_w_m, room_d_m, aisle_mm, door_mm, ambient_db, speech_db):
+    """Run the planner and return plain data (dict). Used by the Gradio UI and the in-browser (Pyodide) demo."""
     catalog = load_catalog()
     try:
         result = plan_room(
@@ -35,35 +36,62 @@ def run(team_size, call_pods, room_w_m, room_d_m, aisle_mm, door_mm, ambient_db,
             inside_speech_db=float(speech_db),
         )
     except ValueError as exc:
-        return f"**Input problem:** {exc}", "", [], "", ""
+        return {"error": str(exc)}
 
     lay = result.layout
-    status = "✅ Everything fits" if result.fits else "⚠️ Not everything fits"
+    meeting = sorted({catalog.get(i).name for i in result.requested_ids if i != "spex-one-max"})
+    return {
+        "error": None,
+        "fits": result.fits,
+        "placed": len(lay.placements),
+        "requested": result.total_requested,
+        "room_w_m": float(room_w_m),
+        "room_d_m": float(room_d_m),
+        "used_m2": lay.used_floor_m2,
+        "room_m2": lay.room_floor_m2,
+        "utilization": lay.utilization,
+        "team_size": int(team_size),
+        "meeting_pods": meeting,
+        "notes": [*result.notes, *lay.notes],
+        "rows": [
+            [i, p.model_name, p.x_mm, p.y_mm, p.body_width_mm, p.body_depth_mm, "yes" if p.rotated else "no"]
+            for i, p in enumerate(lay.placements, start=1)
+        ],
+        "privacy": [
+            {
+                "model": s.model_name,
+                "outside_db": s.estimated_outside_speech_db,
+                "ambient_db": s.ambient_db,
+                "band": s.band,
+                "guidance": s.guidance,
+            }
+            for s in result.privacy
+        ],
+        "svg": layout_to_svg(lay, responsive=True),
+        "csv": layout_to_csv(lay),
+    }
+
+
+def run(*args):
+    """Format :func:`compute` for the Gradio UI: (summary_md, svg_html, table_rows, privacy_md, csv_text)."""
+    d = compute(*args)
+    if d["error"]:
+        return f"**Input problem:** {d['error']}", "", [], "", ""
+    status = "✅ Everything fits" if d["fits"] else "⚠️ Not everything fits"
     summary = [
         f"### {status}",
-        f"Placed **{len(lay.placements)} of {result.total_requested}** requested pods in a "
-        f"{room_w_m:g} × {room_d_m:g} m room — {lay.used_floor_m2:.1f} of {lay.room_floor_m2:.1f} m² "
-        f"reserved ({lay.utilization:.0%}), including door clearance.",
+        f"Placed **{d['placed']} of {d['requested']}** requested pods in a {d['room_w_m']:g} × {d['room_d_m']:g} m room — "
+        f"{d['used_m2']:.1f} of {d['room_m2']:.1f} m² reserved ({d['utilization']:.0%}), including door clearance.",
     ]
-    meeting = [catalog.get(i) for i in result.requested_ids if i != "spex-one-max"]
-    if meeting:
-        names = ", ".join(sorted({m.name for m in meeting}))
-        summary.append(f"Recommended for a team of **{int(team_size)}**: {names}.")
-    summary += [f"- {n}" for n in (*result.notes, *lay.notes)]
-
-    rows = [
-        [i, p.model_name, p.x_mm, p.y_mm, p.body_width_mm, p.body_depth_mm, "yes" if p.rotated else "no"]
-        for i, p in enumerate(lay.placements, start=1)
-    ]
+    if d["meeting_pods"]:
+        summary.append(f"Recommended for a team of **{d['team_size']}**: {', '.join(d['meeting_pods'])}.")
+    summary += [f"- {n}" for n in d["notes"]]
     privacy = ["| Model | Outside speech (est.) | Ambient | Band |", "|---|---|---|---|"]
     guidance = []
-    for s in result.privacy:
-        privacy.append(
-            f"| {s.model_name} | ~{s.estimated_outside_speech_db} dB | {s.ambient_db:.0f} dB | **{s.band}** |"
-        )
-        guidance.append(f"- *{s.model_name}:* {s.guidance}")
-    privacy_md = "\n".join(privacy + [""] + guidance)
-    return "\n".join(summary), layout_to_svg(lay, responsive=True), rows, privacy_md, layout_to_csv(lay)
+    for s in d["privacy"]:
+        privacy.append(f"| {s['model']} | ~{s['outside_db']} dB | {s['ambient_db']:.0f} dB | **{s['band']}** |")
+        guidance.append(f"- *{s['model']}:* {s['guidance']}")
+    return "\n".join(summary), d["svg"], d["rows"], "\n".join(privacy + [""] + guidance), d["csv"]
 
 
 def build_demo():
