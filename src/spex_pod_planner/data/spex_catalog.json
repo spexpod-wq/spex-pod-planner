@@ -1,0 +1,66 @@
+{
+  "source": "Public SpeX product pages on https://www.spexpod.com (Product Guide 3.0 figures as published on those pages).",
+  "retrieved_note": "Dimensions and published sound-reduction figures are product marketing/spec sheet values. Confirm model, configuration, and test conditions before procurement.",
+  "models": [
+    {
+      "id": "spex-one-max",
+      "name": "SpeX One Max",
+      "seats": 1,
+      "use_cases": ["focused work", "private calls", "online meetings"],
+      "external_mm": {"w": 1000, "d": 1000, "h": 2215},
+      "internal_mm": {"w": 846, "d": 847, "h": 2045},
+      "net_weight_kg": 322,
+      "airflow_m3_per_min": 2.42,
+      "published_sound_reduction_db": 30.6,
+      "url": "https://www.spexpod.com/acoustic-pod/spex-one-max"
+    },
+    {
+      "id": "spex-one-plus",
+      "name": "SpeX One Plus",
+      "seats": 1,
+      "use_cases": ["office calls", "meetings", "focused work"],
+      "external_mm": {"w": 1500, "d": 1000, "h": 2265},
+      "internal_mm": {"w": 1340, "d": 894, "h": 2045},
+      "net_weight_kg": 360,
+      "airflow_m3_per_min": 2.42,
+      "published_sound_reduction_db": 30.6,
+      "url": "https://www.spexpod.com/acoustic-pod/spex-one-plus"
+    },
+    {
+      "id": "spex-two-max",
+      "name": "SpeX Two Max",
+      "seats": 2,
+      "use_cases": ["1:1 meetings", "calls", "focused work"],
+      "external_mm": {"w": 2360, "d": 1000, "h": 2265},
+      "internal_mm": {"w": 2200, "d": 894, "h": 2045},
+      "net_weight_kg": 630,
+      "airflow_m3_per_min": 4.84,
+      "published_sound_reduction_db": 30.6,
+      "url": "https://www.spexpod.com/acoustic-pod/spex-two-max"
+    },
+    {
+      "id": "spex-four-max",
+      "name": "SpeX Four Max",
+      "seats": 4,
+      "use_cases": ["small meetings", "team calls"],
+      "external_mm": {"w": 2360, "d": 1310, "h": 2265},
+      "internal_mm": {"w": 2200, "d": 1200, "h": 2045},
+      "net_weight_kg": 720,
+      "airflow_m3_per_min": 10.66,
+      "published_sound_reduction_db": 30.6,
+      "url": "https://www.spexpod.com/acoustic-pod/spex-four-max"
+    },
+    {
+      "id": "spex-six-max",
+      "name": "SpeX Six Max",
+      "seats": 6,
+      "use_cases": ["team meetings", "huddles"],
+      "external_mm": {"w": 2726, "d": 2726, "h": 2215},
+      "internal_mm": {"w": 2600, "d": 2600, "h": 2045},
+      "net_weight_kg": 790,
+      "airflow_m3_per_min": 10.66,
+      "published_sound_reduction_db": 30.6,
+      "url": "https://www.spexpod.com/acoustic-pod/spex-six-max"
+    }
+  ]
+}
