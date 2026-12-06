@@ -1,0 +1,23 @@
+# Runs the test suite on the Python versions the package supports.
+stages: [test]
+
+.test:
+  stage: test
+  before_script:
+    - python -m pip install --quiet --upgrade pip
+    - python -m pip install --quiet -e ".[dev]"
+  script:
+    - python -m pytest -q --junitxml=report.xml
+    - python -m spex_pod_planner plan --people 4 --call-pods 2 --room-w 8000 --room-d 6000 --svg /tmp/plan.svg > /dev/null
+    - test -s /tmp/plan.svg
+  artifacts:
+    when: always
+    reports:
+      junit: report.xml
+
+test:
+  extends: .test
+  image: python:$PYTHON_VERSION
+  parallel:
+    matrix:
+      - PYTHON_VERSION: ["3.10", "3.12", "3.13"]
