@@ -1,6 +1,5 @@
 # spex-pod-planner
 
-[![pipeline](https://gitlab.com/spexpod/spex-pod-planner/badges/main/pipeline.svg)](https://gitlab.com/spexpod/spex-pod-planner/-/pipelines)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 

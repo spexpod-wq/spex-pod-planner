@@ -18,7 +18,7 @@ Python 3.10+ is supported. The core package has **no runtime dependencies**; kee
 
 ## Guidelines
 
-- Add or update tests for any behavior change (`tests/`). CI runs them on Python 3.10, 3.12 and 3.13.
+- Add or update tests for any behavior change (`tests/`). CI is configured (GitLab CI, GitHub Actions) to run them on Python 3.10, 3.12 and 3.13.
 - Update `CHANGELOG.md` under an "Unreleased" heading.
 - **Product data** in `src/spex_pod_planner/data/spex_catalog.json` (and its copy in `data/`) must come from
   public pages on [spexpod.com](https://www.spexpod.com). Link the source page in the pull/merge request.

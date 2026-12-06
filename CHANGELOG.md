@@ -15,7 +15,8 @@ All notable changes to this project are documented here. The format follows
   `layout_to_svg`, `layout_to_csv`, `layout_to_dict`; `layout --svg/--csv` on the CLI.
 - Interactive Gradio demo (`app.py`, `pip install -e ".[demo]"`), also hosted as a Hugging Face Space.
 - `python -m spex_pod_planner` entry point.
-- GitLab CI (`.gitlab-ci.yml`) running the tests on Python 3.10, 3.12 and 3.13.
+- CI definitions running the tests on Python 3.10, 3.12 and 3.13: `.gitlab-ci.yml` (GitLab) and
+  `.github/workflows/tests.yml` (GitHub Actions, for the GitHub mirror).
 - 19 new tests, including a randomized no-overlap / stays-inside-room property check (7 -> 26 total).
 - README screenshots, `CONTRIBUTING.md`, this changelog.
 
